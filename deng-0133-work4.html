@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学号末位3 - 烘焙甜品商城</title>
+    <style>
+        /* 基础样式重置 */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background-color: #fff8f0; color: #333; padding: 20px; }
+        
+        /* 头部与时钟样式 */
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding-bottom: 10px; border-bottom: 2px solid #ffb347; }
+        h1 { color: #d2691e; }
+        .clock-container { text-align: right; font-size: 18px; color: #8b4513; }
+        #digital-clock { font-weight: bold; font-size: 24px; color: #ff7f50; }
+
+        /* 布局容器 */
+        .container { display: flex; gap: 20px; flex-wrap: wrap; }
+        
+        /* 商品展示区 */
+        .product-list { flex: 2; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+        .product-card { background: white; border-radius: 10px; padding: 20px; text-align: center; box-shadow: 0 4px 8px rgba(0,0,0,0.1); transition: transform 0.2s; }
+        .product-card:hover { transform: translateY(-5px); }
+        .product-emoji { font-size: 60px; margin-bottom: 10px; }
+        .product-price { color: #ff4500; font-size: 18px; font-weight: bold; margin: 10px 0; }
+        button { background-color: #ff7f50; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #ff6347; }
+
+        /* 购物车区 */
+        .cart-section { flex: 1; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); min-width: 300px; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #ccc; padding: 10px 0; }
+        .cart-item button { padding: 2px 8px; background-color: #ff69b4; }
+        .summary { margin-top: 20px; background: #fff0f5; padding: 15px; border-radius: 5px; }
+        .summary p { margin: 5px 0; display: flex; justify-content: space-between; }
+        .total-price { font-size: 20px; font-weight: bold; color: #ff0000; border-top: 1px solid #ffb6c1; padding-top: 10px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🍰 甜蜜时光烘焙坊 </h1>
+        <div class="clock-container">
+            <div id="date-display">加载中...</div>
+            <div id="digital-clock">00:00:00</div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- 商品展示区 -->
+        <div class="product-list" id="product-list">
+            <!-- 商品将由 JS 动态生成 -->
+        </div>
+
+        <!-- 购物车与结算区 -->
+        <div class="cart-section">
+            <h2>🛒 我的购物车</h2>
+            <div id="cart-items">
+                <p style="text-align: center; color: #999; margin: 20px 0;">购物车空空如也~</p>
+            </div>
+            
+            <div class="summary">
+                <p><span>商品总额:</span> <span id="goods-total">¥0.00</span></p>
+                <p><span>配送费:</span> <span id="shipping-fee">¥0.00</span></p>
+                <p><span>金额优惠:</span> <span id="amount-discount">-¥0.00</span></p>
+                <p><span>时间优惠 (专属):</span> <span id="time-discount">-¥0.00</span></p>
+                <p class="total-price"><span>最终应付:</span> <span id="final-total">¥0.00</span></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 商品数据配置 (Emoji 形式)
+        const products = [
+            { id: 1, name: '法式牛角包', desc: '外酥里嫩，黄油香气四溢', price: 15, emoji: '🥐' },
+            { id: 2, name: '草莓奶油蛋糕', desc: '新鲜草莓，动物奶油不甜腻', price: 45, emoji: '🍰' },
+            { id: 3, name: '全麦坚果吐司', desc: '健康低脂，越嚼越香', price: 20, emoji: '🍞' }
+        ];
+
+        // 购物车状态 { id: quantity }
+        let cart = {};
+
+        // 2. 初始化页面
+        function init() {
+            renderProducts();
+            updateClock();
+            setInterval(updateClock, 1000); // 每秒更新时钟
+        }
+
+        // 3. 渲染商品列表
+        function renderProducts() {
+            const listDiv = document.getElementById('product-list');
+            listDiv.innerHTML = products.map(p => `
+                <div class="product-card">
+                    <div class="product-emoji">${p.emoji}</div>
+                    <h3>${p.name}</h3>
+                    <p style="font-size: 12px; color: #666;">${p.desc}</p>
+                    <div class="product-price">¥${p.price.toFixed(2)}</div>
+                    <button onclick="addToCart(${p.id})">加入购物车</button>
+                </div>
+            `).join('');
+        }
+
+        // 4. 购物车操作
+        function addToCart(id) {
+            cart[id] = (cart[id] || 0) + 1;
+            updateCartUI();
+        }
+
+        function removeFromCart(id) {
+            if (cart[id] > 1) {
+                cart[id]--;
+            } else {
+                delete cart[id];
+            }
+            updateCartUI();
+        }
+
+        // 5. 核心：获取时间优惠 
+        function getTimeDiscount() {
+            const now = new Date();
+            const currentHour = now.getHours();
+            const currentMinute = now.getMinutes();
+            const totalMinutes = currentHour * 60 + currentMinute;
+
+            // 时段一：08:00 - 10:00 (减 4 元)
+            const start1 = 8 * 60;
+            const end1 = 10 * 60;
+            
+            // 时段二：14:00 - 16:00 (减 3 元)
+            const start2 = 14 * 60;
+            const end2 = 16 * 60;
+
+            if (totalMinutes >= start1 && totalMinutes < end1) return 4;
+            if (totalMinutes >= start2 && totalMinutes < end2) return 3;
+            return 0;
+        }
+
+        // 6. 更新购物车界面与金额计算
+        function updateCartUI() {
+            const cartItemsDiv = document.getElementById('cart-items');
+            let goodsTotal = 0;
+            let cartHTML = '';
+
+            // 遍历购物车计算总额并生成 HTML
+            for (const id in cart) {
+                const product = products.find(p => p.id == id);
+                const qty = cart[id];
+                const subtotal = product.price * qty;
+                goodsTotal += subtotal;
+
+                cartHTML += `
+                    <div class="cart-item">
+                        <span>${product.emoji} ${product.name} x ${qty}</span>
+                        <div>
+                            <span style="margin: 0 10px;">¥${subtotal.toFixed(2)}</span>
+                            <button onclick="removeFromCart(${id})">移除</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (!cartHTML) {
+                cartItemsDiv.innerHTML = '<p style="text-align: center; color: #999; margin: 20px 0;">购物车空空如也~</p>';
+            } else {
+                cartItemsDiv.innerHTML = cartHTML;
+            }
+
+            // --- 统一金额优惠规则计算 ---
+            let shippingFee = 0;
+            let amountDiscount = 0;
+
+            if (goodsTotal > 0 && goodsTotal < 59) {
+                shippingFee = 0;
+                amountDiscount = 0;
+            } else if (goodsTotal >= 59 && goodsTotal < 99) {
+                shippingFee = 6;
+                amountDiscount = 0;
+            } else if (goodsTotal >= 99) {
+                shippingFee = 0;
+                amountDiscount = 10;
+            }
+
+            const timeDiscount = getTimeDiscount();
+            
+            // 最终应付金额 = 商品总额 + 配送费 - 金额优惠 - 时间优惠
+            let finalTotal = goodsTotal + shippingFee - amountDiscount - timeDiscount;
+            if (finalTotal < 0) finalTotal = 0; // 防止优惠大于商品总额
+
+            // 更新 DOM 显示
+            document.getElementById('goods-total').innerText = `¥${goodsTotal.toFixed(2)}`;
+            document.getElementById('shipping-fee').innerText = `¥${shippingFee.toFixed(2)}`;
+            document.getElementById('amount-discount').innerText = `-¥${amountDiscount.toFixed(2)}`;
+            document.getElementById('time-discount').innerText = `-¥${timeDiscount.toFixed(2)}`;
+            document.getElementById('final-total').innerText = `¥${finalTotal.toFixed(2)}`;
+        }
+
+        // 7. 模拟时钟功能
+        function updateClock() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+            const weekDay = weekDays[now.getDay()];
+            
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+
+            document.getElementById('date-display').innerText = `${year}年${month}月${day}日 星期${weekDay}`;
+            document.getElementById('digital-clock').innerText = `${hours}:${minutes}:${seconds}`;
+            
+            // 每秒刷新一次时间优惠显示（如果当前时间在优惠边界，金额会自动更新）
+            if(Object.keys(cart).length > 0) {
+                updateCartUI(); 
+            }
+        }
+
+        // 页面加载完成后执行
+        window.onload = init;
+    </script>
+</body>
+</html>
